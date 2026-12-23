@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReaLift QA dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --panel: #fff; --text: #1a1f29; --muted: #5c6575; --line: #dde1e8; --field: #fff;
+  --accent: #2257d6; --on-accent: #fff; --selected: #eaf0fd;
+  --good: #146c43; --good-bg: #dff3e8; --bad: #b3261e; --bad-bg: #fce6e4;
+  --warn: #855000; --warn-bg: #fdf0d5; --neutral-bg: #e9ecf1; --info: #1d4fc4; --info-bg: #e3ebfd;
+  --foot: #1d4fc4; --body: #7a35b0; --look: #a3335f; --hand: #0b6b6b;
+  --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --panel: #1b1f27; --text: #e7eaf0; --muted: #a0a9b8; --line: #323845; --field: #14171e;
+    --accent: #84a9ff; --on-accent: #0e1626; --selected: #232c40;
+    --good: #7fd6a6; --good-bg: #17372a; --bad: #ffa59d; --bad-bg: #45201e;
+    --warn: #f0c271; --warn-bg: #3d2f13; --neutral-bg: #2b313c; --info: #9dbaff; --info-bg: #202f52;
+    --foot: #9dbaff; --body: #d3a6f5; --look: #f5a3c1; --hand: #7cd3d0;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+h1, h2 { margin: 0; line-height: 1.25; }
+h1 { font-size: 18px; } h2 { font-size: 16px; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.danger { color: var(--bad); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=text], input[type=password], input[type=search], select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field);
+}
+label.field { display: block; font-weight: 600; font-size: 14px; }
+label.field input { margin-top: 4px; font-weight: 400; }
+.hint, .muted { color: var(--muted); font-size: 13px; font-weight: 400; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.error { color: var(--bad); font-size: 14px; margin: 0; }
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 14px; margin: 0; }
+
+#login { max-width: 360px; margin: 16vh auto 0; padding: 0 16px; }
+#login form { display: grid; gap: 14px; }
+
+header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header .muted { margin-left: auto; }
+header button { white-space: nowrap; }
+main { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 20px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; align-items: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+#new-run { display: grid; gap: 14px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.suites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.suites label { position: relative; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+.suites label:has(:disabled) { cursor: not-allowed; color: var(--muted); background: var(--bg); }
+.suites label .hint { display: block; padding-left: 20px; font-size: 12px; }
+.suites input { margin: 0 6px 0 0; accent-color: var(--accent); }
+.suites label:has(:checked) { border-color: var(--accent); background: var(--selected); font-weight: 600; }
+.toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.toggle input { appearance: none; flex: none; width: 36px; height: 20px; margin: 2px 0 0; border-radius: 10px; background: var(--muted); position: relative; cursor: pointer; }
+.toggle input::after { content: ""; position: absolute; width: 16px; height: 16px; top: 2px; left: 2px; border-radius: 50%; background: var(--panel); transition: left .12s; }
+.toggle input:checked { background: var(--accent); }
+.toggle input:checked::after { left: 18px; }
+.toggle span span { display: block; }
+
+.badge { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 600; background: var(--neutral-bg); white-space: nowrap; }
+.suite { background: none; border: 1px solid currentColor; padding: 0 6px; }
+.realfoot { color: var(--foot); } .realbody { color: var(--body); } .realook { color: var(--look); } .realhand { color: var(--hand); }
+.running, .PENDING { background: var(--info-bg); color: var(--info); }
+.completed, .good { background: var(--good-bg); color: var(--good); }
+.failed, .CONFIRMED { background: var(--bad-bg); color: var(--bad); }
+.interrupted, .FLAKY, .UNVERIFIED { background: var(--warn-bg); color: var(--warn); }
+
+#runs { list-style: none; margin: 12px -18px -18px; padding: 0; max-height: 60vh; overflow-y: auto; }
+#runs li { display: flex; gap: 10px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--line); }
+#runs li.selected { background: var(--selected); }
+#runs .open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 0; display: grid; gap: 3px; }
+#runs .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+progress { width: 100%; height: 6px; accent-color: var(--accent); }
+
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.detail-url { overflow-wrap: anywhere; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; }
+.stats dt { color: var(--muted); font-size: 13px; }
+.stats dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin: 10px 0; }
+.table { overflow: auto; max-height: 55vh; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--panel); font-size: 13px; color: var(--muted); }
+td:first-child { overflow-wrap: anywhere; min-width: 180px; }
+a { color: var(--accent); }
+#log { margin: 10px 0 0; padding: 12px; height: 45vh; overflow: auto; background: #10131a; color: #dbe1ec; border-radius: 6px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty { color: var(--muted); padding: 14px 0 0; margin: 0; }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  header { padding: 12px 16px; }
+  .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<section id="login" hidden>
+  <form class="panel">
+    <h1>ReaLift QA dashboard</h1>
+    <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button class="primary">Log in</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1>ReaLift QA</h1>
+    <span class="muted" id="capacity"></span>
+    <button id="logout">Log out</button>
+  </header>
+  <main>
+    <div class="stack">
+      <form class="panel" id="new-run">
+        <h2>New run</h2>
+        <fieldset><legend>Scanner</legend><div class="suites" id="suites"></div></fieldset>
+        <label class="field">Store URL
+          <input type="text" inputmode="url" name="url" placeholder="https://xxxx.shopifypreview.com" autocomplete="off" spellcheck="false" required>
+        </label>
+        <label class="toggle"><input type="checkbox" role="switch" name="dedupe" checked>
+          <span><b>Dedupe</b><span class="hint">Test one listing per product family. Faster, but can miss a problem that affects only one colour.</span></span>
+        </label>
+        <label class="field">Slug <span class="hint">(optional, names the output files)</span>
+          <input type="text" name="slug" placeholder="From the store URL" autocomplete="off" spellcheck="false" maxlength="60">
+        </label>
+        <p class="error" role="alert" hidden></p>
+        <button class="primary">Start run</button>
+      </form>
+      <section class="panel">
+        <h2>Runs</h2>
+        <p class="error" id="connection" role="status" hidden></p>
+        <p class="empty" id="no-runs">No runs yet.</p>
+        <ul id="runs"></ul>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" id="nothing"><p class="muted" style="margin:0">Select a run to see its results and log.</p></section>
+      <section class="panel detail" id="detail" hidden>
+        <div>
+          <h2 id="d-title"></h2>
+          <div class="muted detail-url" id="d-url"></div>
+          <div class="row" id="d-badges" style="margin-top:8px"></div>
+        </div>
+        <p class="notice" id="d-notice" hidden></p>
+        <p class="error" id="d-error" hidden></p>
+        <dl class="stats" id="d-stats" hidden></dl>
+        <div class="row" id="d-files"></div>
+        <p class="error" id="d-action-error" role="alert" hidden></p>
+        <div>
+          <h2>Gaps and leaks</h2>
+          <div class="filters">
+            <input type="search" id="f-text" placeholder="Filter by product, type or reason" aria-label="Filter findings">
+            <select id="f-kind" aria-label="Kind">
+              <option value="">Gaps, leaks and errors</option><option value="gap">Gaps</option><option value="leak">Leaks</option><option value="error">Page errors</option>
+            </select>
+            <select id="f-cert" aria-label="Verification">
+              <option value="">Any verification</option><option value="CONFIRMED">Confirmed</option><option value="FLAKY">Flaky</option><option value="UNVERIFIED">Unverified</option><option value="PENDING">Pending</option>
+            </select>
+          </div>
+          <div class="muted" id="f-count"></div>
+          <div class="table" id="f-table" hidden><table>
+            <thead><tr><th>Product</th><th>Kind</th><th>Verification</th><th>Reason</th></tr></thead><tbody id="f-rows"></tbody>
+          </table></div>
+        </div>
+        <div>
+          <div class="row"><h2>Log</h2><span class="muted" id="log-state"></span></div>
+          <pre id="log" tabindex="0" aria-label="Run log"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+const SUITES = { realfoot: 'RealFoot', realbody: 'RealBody', realook: 'ReaLook', realhand: 'RealHand' };
+const STATUS = { queued: 'Queued', running: 'Running', completed: 'Completed', failed: 'Failed', interrupted: 'Interrupted', stopped: 'Stopped' };
+const KINDS = { gap: 'Gap', leak: 'Leak', error: 'Page error' };
+const DOWNLOADS = {
+  report: 'Report', jira: 'Jira', 'csv-footwear': 'CSV footwear', 'csv-non-footwear': 'CSV non-footwear',
+  families: 'Families', log: 'Log', meta: 'Meta',
+};
+const LIST_POLL_MS = 2500, RESULTS_POLL_MS = 10000, MAX_ROWS = 500, KEY = 'qa-password';
+
+const $ = (sel) => document.querySelector(sel);
+const text = (s) => document.createTextNode(s);
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter((k) => k != null));
+  return node;
+}
+const badge = (label, cls) => el('span', { className: `badge ${cls || ''}` }, label);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const showError = (node, message) => { node.textContent = message || ''; node.hidden = !message; };
+const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const hostOf = (url) => { try { return new URL(url).host; } catch { return url; } };
+const isActive = (run) => run.status === 'queued' || run.status === 'running';
+
+let password = null, state = null, selected = null, results = null, resultsAt = 0, resultsStatus = null, logOffset = 0, timer = null;
+let scrollToDetail = false; // set when a run is opened on a one-column screen
+let session = 0; // bumped on login/logout so late responses are ignored
+
+// ─── api ─────────────────────────────────────────────────────────────────────
+async function request(path, options = {}) {
+  const mine = session;
+  const res = await fetch(`/api${path}`, {
+    ...options, cache: 'no-store',
+    headers: { 'x-dashboard-password': password, ...(options.body && { 'content-type': 'application/json' }) },
+  });
+  if (res.ok) return res;
+  if (res.status === 401 && mine === session && !$('#app').hidden) logout('Your password is no longer accepted. Log in again.');
+  const body = await res.json().catch(() => ({}));
+  throw new Error(body.error || `Request failed (${res.status})`);
+}
+const api = async (path, options) => (await request(path, options)).json();
+
+// ─── login ───────────────────────────────────────────────────────────────────
+function store(value) {
+  try { value == null ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, value); } catch { /* storage blocked */ }
+}
+async function login(value) {
+  password = value;
+  await api('/auth', { method: 'POST' });
+  store(value);
+  session++;
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  poll();
+}
+function logout(message) {
+  session++;
+  clearTimeout(timer);
+  password = state = selected = results = null;
+  store(null);
+  $('#app').hidden = true;
+  $('#login').hidden = false;
+  $('#detail').hidden = true;
+  $('#nothing').hidden = false;
+  showError($('#login .error'), message);
+  $('#login input').focus();
+}
+$('#login form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = $('#login button');
+  button.disabled = true;
+  try { await login(e.target.password.value); e.target.reset(); showError($('#login .error')); }
+  catch (err) { showError($('#login .error'), err.message); }
+  button.disabled = false;
+});
+$('#logout').addEventListener('click', () => logout());
+
+// ─── new run ─────────────────────────────────────────────────────────────────
+for (const [value, label] of Object.entries(SUITES)) {
+  $('#suites').append(el('label', {}, el('input', { type: 'radio', name: 'suite', value, checked: value === 'realfoot', disabled: value !== 'realfoot' }), label,
+    value === 'realfoot' ? null : el('span', { className: 'hint' }, 'Not available yet')));
+}
+// The runner only has footwear checks. The others unlock by themselves once it supports suites.
+function renderSuites() {
+  for (const input of document.querySelectorAll('#suites input')) {
+    input.disabled = input.value !== 'realfoot' && !state.suiteSupported;
+    const hint = input.parentElement.querySelector('.hint');
+    if (hint) hint.hidden = !input.disabled;
+  }
+}
+$('#new-run').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target, button = form.querySelector('button'), error = form.querySelector('.error');
+  let url = form.url.value.trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = `https://${url}`;
+  button.disabled = true;
+  try {
+    const run = await api('/runs', {
+      method: 'POST',
+      body: JSON.stringify({ suite: form.suite.value, url, dedupe: form.dedupe.checked, slug: form.slug.value.trim() }),
+    });
+    showError(error);
+    form.url.value = form.slug.value = '';
+    select(run.id);
+  } catch (err) { showError(error, err.message); }
+  button.disabled = false;
+});
+
+// ─── polling ─────────────────────────────────────────────────────────────────
+let polling = false, again = false;
+async function poll() {
+  if (polling) { again = true; return; }
+  polling = true;
+  clearTimeout(timer);
+  const mine = session;
+  try {
+    const next = await api('/runs');
+    if (mine === session) { state = next; renderList(); renderSuites(); }
+    if (mine === session && selected) await refreshDetail(mine);
+    if (mine === session) showError($('#connection'));
+  } catch (err) {
+    if (mine === session) showError($('#connection'), `Could not refresh: ${err.message}. Retrying…`);
+  }
+  polling = false;
+  if (!password) return;
+  if (again) { again = false; poll(); } else timer = setTimeout(poll, LIST_POLL_MS);
+}
+
+function select(id) {
+  if (id !== selected) {
+    scrollToDetail = matchMedia('(max-width: 900px)').matches;
+    selected = id; results = null; resultsStatus = null; logOffset = 0;
+    $('#log').textContent = '';
+    showError($('#d-action-error'));
+    for (const f of ['#f-text', '#f-kind', '#f-cert']) $(f).value = '';
+  }
+  renderList();
+  poll();
+}
+
+async function refreshDetail(mine) {
+  const id = selected;
+  const current = () => mine === session && id === selected;
+  const shown = state.runs.find((r) => r.id === id);
+  if (!shown) return;
+  // A finished run whose results are loaded cannot change any more.
+  if (results && resultsStatus === shown.status && !isActive(shown)) return;
+  if (!results || resultsStatus !== shown.status || (shown.status === 'running' && Date.now() - resultsAt > RESULTS_POLL_MS)) {
+    const next = await api(`/runs/${id}/results`);
+    if (!current()) return;
+    results = next; resultsAt = Date.now();
+    renderFindings();
+  }
+  renderDetail(shown);
+  for (let more = true; more;) {
+    const chunk = await api(`/runs/${id}/log?from=${logOffset}`);
+    if (!current()) return;
+    appendToLog(chunk.log);
+    logOffset = chunk.next;
+    more = chunk.more;
+  }
+  resultsStatus = shown.status; // last, so a failed request above is retried on the next poll
+}
+
+function appendToLog(chunk) {
+  if (!chunk) return;
+  const log = $('#log');
+  const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.append(chunk);
+  if (follow) log.scrollTop = log.scrollHeight;
+}
+
+// ─── runs list ───────────────────────────────────────────────────────────────
+function progressText(run) {
+  if (run.status === 'queued') return `Position ${run.queuePosition} in the queue`;
+  if (run.stopping) return 'Stopping…';
+  const p = run.progress;
+  const step = p && `${p.phase === 're-verify' ? 'Re-verifying' : p.phase === 'footwear' ? 'Footwear' : 'Non-footwear'} ${p.done}/${p.total}`;
+  if (run.status === 'running') return step ? `${step}${p.eta ? ` · about ${p.eta} left in this step` : ''}` : 'Loading the catalog…';
+  if (run.status === 'completed') {
+    return run.summary ? `${plural(run.summary.leaks, 'leak')} · ${plural(run.summary.gaps, 'gap')}` : run.outcome === 'pass' ? 'No confirmed issues' : 'Issues confirmed';
+  }
+  return step ? `Ended at: ${step}` : null;
+}
+const progressBar = (run) => run.status === 'running' && run.progress
+  ? el('progress', { max: run.progress.total || 1, value: run.progress.done, ariaLabel: 'Progress of the current step' }) : null;
+
+function stopButton(run) {
+  if (!isActive(run)) return null;
+  const button = el('button', { className: 'danger', type: 'button', disabled: run.stopping }, 'Stop');
+  button.dataset.focus = `stop-${run.id}`;
+  button.setAttribute('aria-label', `Stop ${run.slug || hostOf(run.url)}`);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try { await api(`/runs/${run.id}/stop`, { method: 'POST' }); }
+    catch (err) { showError($('#connection'), err.message); }
+    poll();
+  });
+  return button;
+}
+
+let listKey = '';
+function renderList() {
+  if (!state) return;
+  $('#capacity').textContent = `${state.running} of ${state.maxConcurrency} running · ${state.queued} queued`;
+  $('#no-runs').hidden = state.runs.length > 0;
+  const key = JSON.stringify([selected, state.runs]);
+  if (key === listKey) return;
+  listKey = key;
+  const focused = document.activeElement?.dataset?.focus;
+  $('#runs').replaceChildren(...state.runs.map((run) => {
+    const info = progressText(run);
+    const open = el('button', { className: 'open', type: 'button' },
+      el('span', { className: 'name' }, run.slug || hostOf(run.url)),
+      el('span', { className: 'row' }, badge(SUITES[run.suite], `suite ${run.suite}`), badge(STATUS[run.status], run.status)),
+      info && el('span', { className: 'muted' }, info),
+      progressBar(run),
+      el('span', { className: 'muted' }, when(run.createdAt)));
+    open.dataset.focus = `open-${run.id}`;
+    if (run.id === selected) open.setAttribute('aria-current', 'true');
+    open.addEventListener('click', () => select(run.id));
+    return el('li', { className: run.id === selected ? 'selected' : '' }, open, stopButton(run));
+  }));
+  if (focused) [...document.querySelectorAll('#runs [data-focus]')].find((n) => n.dataset.focus === focused)?.focus();
+}
+
+// ─── run detail ──────────────────────────────────────────────────────────────
+function renderDetail(run) {
+  $('#nothing').hidden = true;
+  $('#detail').hidden = false;
+  $('#d-title').textContent = run.slug || hostOf(run.url);
+  $('#d-url').textContent = run.url;
+  $('#d-badges').replaceChildren(...[
+    badge(SUITES[run.suite], `suite ${run.suite}`), badge(STATUS[run.status], run.status),
+    run.dedupe ? badge('Dedupe') : badge('Full catalog'),
+    el('span', { className: 'muted' }, [progressText(run), `started ${when(run.startedAt || run.createdAt)}`].filter(Boolean).join(' · ')),
+  ]);
+  $('#d-notice').hidden = run.suiteApplied !== false;
+  $('#d-notice').textContent = `These are RealFoot footwear results. The QA runner had no ${SUITES[run.suite]} checks when this run started.`;
+  showError($('#d-error'), run.error);
+
+  const s = results.summary;
+  $('#d-stats').hidden = !s;
+  if (s) {
+    const stat = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)));
+    $('#d-stats').replaceChildren(
+      stat('Leaks', s.leaks), stat('Coverage gaps', s.gaps), stat('Flaky', s.flaky), stat('Unverified', s.unverified),
+      stat('Footwear passed', `${s.footwear.pass}/${s.footwear.audited}`),
+      stat('Non-footwear passed', `${s.nonFootwear.pass}/${s.nonFootwear.audited}`));
+  }
+  renderFiles(run);
+  if (scrollToDetail) { scrollToDetail = false; $('#detail').scrollIntoView(); }
+
+  $('#log-state').textContent = run.status === 'running' ? 'Live' : run.status === 'queued' ? 'Starts when the run does' : '';
+}
+
+let filesKey = '';
+function renderFiles(run) {
+  const key = JSON.stringify([run.id, results.downloads, !!results.jira]);
+  if (key === filesKey) return;
+  filesKey = key;
+  const copy = el('button', { type: 'button', className: 'primary', disabled: !results.jira }, 'Copy Jira summary');
+  if (!results.jira) copy.title = 'Available when the run completes';
+  copy.addEventListener('click', async () => {
+    const ok = await copyText(results.jira);
+    copy.textContent = ok ? 'Copied' : 'Copy failed';
+    setTimeout(() => { copy.textContent = 'Copy Jira summary'; }, 1800);
+  });
+  $('#d-files').replaceChildren(copy, el('span', { className: 'muted' }, 'Download'),
+    ...Object.entries(DOWNLOADS).filter(([type]) => results.downloads.includes(type)).map(([type, label]) => {
+      const button = el('button', { type: 'button' }, label);
+      button.addEventListener('click', () => download(run.id, type));
+      return button;
+    }));
+}
+
+// Fetched with the header so the password never appears in a URL or the browser history.
+async function download(id, type) {
+  try {
+    const res = await request(`/runs/${id}/download/${type}`);
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || `${id}-${type}`;
+    const href = URL.createObjectURL(await res.blob());
+    const link = el('a', { href, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10000);
+    showError($('#d-action-error'));
+  } catch (err) { showError($('#d-action-error'), `Download failed: ${err.message}`); }
+}
+
+async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); return true; } catch { /* no clipboard API over plain http */ }
+  const area = el('textarea', { value });
+  area.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand('copy');
+  area.remove();
+  return ok;
+}
+
+// ─── findings ────────────────────────────────────────────────────────────────
+const title = (s) => s[0] + s.slice(1).toLowerCase();
+function renderFindings() {
+  if (!results) return;
+  const all = results.findings;
+  const q = $('#f-text').value.trim().toLowerCase(), kind = $('#f-kind').value, cert = $('#f-cert').value;
+  const hits = all.filter((f) => (!kind || f.kind === kind) && (!cert || f.certified === cert)
+    && (!q || `${f.handle} ${f.productType} ${f.reason}`.toLowerCase().includes(q)));
+  $('#f-table').hidden = !hits.length;
+  $('#f-count').textContent = !all.length
+    ? { completed: 'No gaps or leaks found.', queued: 'Results appear once the run starts.', running: 'None found so far.' }[results.status] || 'None were recorded before the run ended.'
+    : `${hits.length} of ${all.length} shown${hits.length > MAX_ROWS ? ` (first ${MAX_ROWS} listed; download the CSV for all)` : ''}`;
+  $('#f-rows').replaceChildren(...hits.slice(0, MAX_ROWS).map((f) => el('tr', {},
+    el('td', {}, /^https?:\/\//i.test(f.url) ? el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.handle) : text(f.handle),
+      f.productType ? el('div', { className: 'muted' }, f.productType) : null),
+    el('td', {}, KINDS[f.kind]),
+    el('td', {}, f.certified ? badge(title(f.certified), f.certified) : '—'),
+    el('td', {}, f.reason))));
+}
+for (const f of ['#f-text', '#f-kind', '#f-cert']) $(f).addEventListener('input', renderFindings);
+
+// ─── start ───────────────────────────────────────────────────────────────────
+(async () => {
+  let saved = null;
+  try { saved = sessionStorage.getItem(KEY); } catch { /* storage blocked */ }
+  if (!saved) return logout();
+  try { await login(saved); } catch (err) { logout(err.message); }
+})();
+</script>
+</body>
+</html>
